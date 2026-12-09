@@ -3,11 +3,12 @@ import { measurement } from '../evidence/measure.js';
 import { submitSource, sourceHistory, sourceList } from '../evidence/source.js';
 import { createStatement, reviseStatement, propose, examine, issue, reopen, statementOf,
   reviewStates, reviewView } from './workflow.js';
-import { registry, published, difference } from './publication.js';
+import { registry, published, publishedInternal, difference } from './publication.js';
 import { collectionBoard,revisionImpact } from '../evidence/coverage.js';
 import { publicRegister } from './export.js';
 import { openWork } from './assessment.js';
 import { reconstruct } from '../evidence/reconstruct.js';
+import { assessDisclosure, publicDisclosure, publicPacket, publicVerification } from '../evidence/disclosure.js';
 
 function draftRows(data,filter) {
   if(filter) verify(reviewStates.includes(filter),'state','未知审校状态');
@@ -34,10 +35,18 @@ export class Office {
   impact(site,metric,period,revision) { return this.archive.read(data=>revisionImpact(data,site,metric,period,revision)); }
   register(input) { return this.archive.read(data=>publicRegister(data,input)); }
   preview(selection) { return this.archive.read(data=>measurement(data,selection)); }
+  measure(selection) { return this.evaluate(selection); }
   statements(filter=null) {
     return this.archive.read((data,epoch)=>({rows:draftRows(data,filter),epoch,summary:openWork(data)}));
   }
   statement(id) { return this.archive.read(data=>reviewView(data,statementOf(data,id))); }
+  evaluate(selection) {
+    return this.archive.read(data=>{
+      const facts=measurement(data,selection);
+      const disclosure=assessDisclosure(data,facts);
+      return {facts,disclosure,public:publicDisclosure(disclosure)};
+    });
+  }
   write(input) {
     person(input.actor,'editor');
     return this.archive.change('draft',input,(data,at)=>({statement:createStatement(data,input,input.actor,at)}));
@@ -58,9 +67,19 @@ export class Office {
     });
   }
   directory(search) { return this.archive.read(data=>registry(data,search)); }
-  release(id,version) { return this.archive.read(data=>published(data,id,version)); }
+  release(id,version) {
+    return this.archive.read(data=>{
+      const result=published(data,id,version);
+      return {...result,packet:publicPacket(data,result.packet)};
+    });
+  }
+  internalRelease(id,version) { return this.archive.read(data=>publishedInternal(data,id,version)); }
   verifyRelease(id,version) {
-    return this.archive.read(data=>reconstruct(data,published(data,id,version).packet));
+    return this.archive.read(data=>reconstruct(data,publishedInternal(data,id,version).packet));
+  }
+  publicVerification(id,version) {
+    return this.archive.read(data=>publicVerification(
+      reconstruct(data,publishedInternal(data,id,version).packet)));
   }
   compare(id,prior,next) { return this.archive.read(data=>difference(data,id,prior,next)); }
 }

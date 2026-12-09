@@ -4,6 +4,7 @@ import { dirname } from 'node:path';
 import { key, verify } from '../evidence/contract.js';
 import { identity } from '../evidence/source.js';
 import { reconstruct } from '../evidence/reconstruct.js';
+import { packetDisclosure, publicDisclosure } from '../evidence/disclosure.js';
 
 export function empty() {
   return { schema:1,sources:{},statements:{} };
@@ -38,6 +39,9 @@ export function validate(data) {
     fact(statement.id===id&&statement.version===statement.history.length,'审校流程 '+id);
     if (statement.state!=='draft') {
       fact(statement.review?.fingerprint&&statement.baselinePacket,'已送审事实 '+id);
+      if (statement.state==='approved') {
+        fact(statement.review.disclosureFingerprint,'审校披露结论 '+id);
+      }
       references(statement.baselinePacket);
     }
     let version=0;
@@ -46,6 +50,8 @@ export function validate(data) {
       fact(packet.reviewer&&packet.fingerprint,'公开审校 '+id);
       references(packet.numbers);
       fact(reconstruct(data,packet).identical,'公开统计与原证不符 '+id);
+      fact(packet.disclosure===undefined||JSON.stringify(packet.disclosure)===JSON.stringify(
+        publicDisclosure(packetDisclosure(data,packet))),'公开披露副本 '+id);
     }
   }
 }

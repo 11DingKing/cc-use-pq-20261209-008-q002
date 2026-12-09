@@ -1,4 +1,4 @@
-import { el,panel,input,text,select,field,button,feedback,preview,commit,table,rate } from './dom.js';
+import { el,panel,input,text,select,field,button,feedback,preview,commit,table,figure,rate } from './dom.js';
 
 export function composeForm(context,statement=null) {
   const selection=statement?.selection??{};
@@ -15,11 +15,24 @@ export function composeForm(context,statement=null) {
     baseline:baseline.value||null,scope:scope.filter(item=>item.control.checked).map(item=>item.code)});
   const result=el('div',{});
   const output=feedback();
-  const check=button('预览统计',async()=>{
+  const check=button('预览统计与披露',async()=>{
     try{
-      const facts=await preview('/api/measure',value());
+      const review=await preview('/api/measure',value());
       if(!context.active()) return;
-      result.replaceChildren(el('p',{},facts.ready?'材料齐备 · '+rate(facts.current.perMille):'尚缺资料或没有有效样本'),
+      const {facts,disclosure}=review;
+      result.replaceChildren(el('p',{},facts.ready?'材料齐备':'尚缺资料或没有有效样本'),
+        panel('公开披露核校',
+          el('p',{class:'status '+(disclosure.exact?'included':'empty')},disclosure.exact
+            ?'可公开精确值':'区间摘要 · 精确值仅供内部核查'),
+          el('p',{},disclosure.notice),
+          table(['范围','公开结果','内部明细'],[
+            ['当期',figure(disclosure.current),facts.ready?facts.current.numerator+' / '+facts.current.denominator+'（内部）':'—'],
+            ['上期',figure(disclosure.former),facts.ready&&facts.former?facts.former.numerator+' / '+facts.former.denominator+'（内部）':'—'],
+          ]),
+          disclosure.restricted.length?el('p',{},'样本少于 10 的网点：'+
+            disclosure.restricted.map(row=>row.title??row.site).join('、')+'（仅供内部核查）'):null,
+          disclosure.exposures.length?el('p',{class:'warning'},'与已公开精确范围相减可推算出小样本：'+
+            disclosure.exposures.map(row=>row.scope.join('、')).join('；')):null),
         table(['网点','月份','文件','版本'],facts.references.map(row=>[row[0],row[1],row[3]??'—',row[2]])));
     } catch(error){result.textContent=error.message;}
   });

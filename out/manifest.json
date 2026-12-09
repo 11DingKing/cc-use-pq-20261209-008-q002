@@ -1,0 +1,168 @@
+{
+  "start": "entry-10097a08.js",
+  "full": "full-89d1e36d.js",
+  "css": "brand-7a251a6df697.css",
+  "chunks": [
+    {
+      "name": "entry-10097a08.js",
+      "mode": "start",
+      "bytes": 939,
+      "imports": [],
+      "dynamic": [
+        "office-e1a7c6a3.js",
+        "references-d367452f.js"
+      ],
+      "sources": [
+        "web/entry.js"
+      ]
+    },
+    {
+      "name": "office-e1a7c6a3.js",
+      "mode": "start",
+      "bytes": 2800,
+      "imports": [
+        "dom-319062c5.js"
+      ],
+      "dynamic": [
+        "collection-025b7bc0.js",
+        "register-2d490bd5.js",
+        "source-form-271736d8.js",
+        "compose-6f725913.js",
+        "review-a6956235.js"
+      ],
+      "sources": [
+        "web/office.js"
+      ]
+    },
+    {
+      "name": "references-d367452f.js",
+      "mode": "start",
+      "bytes": 2745,
+      "imports": [
+        "dom-319062c5.js"
+      ],
+      "dynamic": [],
+      "sources": [
+        "web/references.js"
+      ]
+    },
+    {
+      "name": "dom-319062c5.js",
+      "mode": "start",
+      "bytes": 3331,
+      "imports": [],
+      "dynamic": [],
+      "sources": [
+        "web/dom.js"
+      ]
+    },
+    {
+      "name": "collection-025b7bc0.js",
+      "mode": "start",
+      "bytes": 1788,
+      "imports": [
+        "dom-319062c5.js"
+      ],
+      "dynamic": [],
+      "sources": [
+        "web/collection.js"
+      ]
+    },
+    {
+      "name": "register-2d490bd5.js",
+      "mode": "start",
+      "bytes": 1737,
+      "imports": [
+        "dom-319062c5.js"
+      ],
+      "dynamic": [],
+      "sources": [
+        "web/register.js"
+      ]
+    },
+    {
+      "name": "source-form-271736d8.js",
+      "mode": "start",
+      "bytes": 4128,
+      "imports": [
+        "dom-319062c5.js"
+      ],
+      "dynamic": [],
+      "sources": [
+        "web/source-form.js"
+      ]
+    },
+    {
+      "name": "compose-6f725913.js",
+      "mode": "start",
+      "bytes": 3512,
+      "imports": [
+        "dom-319062c5.js"
+      ],
+      "dynamic": [],
+      "sources": [
+        "web/compose.js"
+      ]
+    },
+    {
+      "name": "review-a6956235.js",
+      "mode": "start",
+      "bytes": 6101,
+      "imports": [
+        "dom-319062c5.js"
+      ],
+      "dynamic": [
+        "compose-6f725913.js",
+        "chart-2ad731c5.js"
+      ],
+      "sources": [
+        "web/review.js"
+      ]
+    },
+    {
+      "name": "chart-2ad731c5.js",
+      "mode": "start",
+      "bytes": 980,
+      "imports": [
+        "dom-319062c5.js"
+      ],
+      "dynamic": [],
+      "sources": [
+        "web/chart.js"
+      ]
+    },
+    {
+      "name": "full-89d1e36d.js",
+      "mode": "full",
+      "bytes": 27452,
+      "imports": [],
+      "dynamic": [],
+      "sources": [
+        "web/entry.js",
+        "web/dom.js",
+        "web/office.js",
+        "web/references.js",
+        "web/collection.js",
+        "web/register.js",
+        "web/source-form.js",
+        "web/compose.js",
+        "web/review.js",
+        "web/chart.js"
+      ]
+    }
+  ],
+  "assets": [
+    "brand-7a251a6df697.css",
+    "entry-10097a08.js",
+    "office-e1a7c6a3.js",
+    "references-d367452f.js",
+    "dom-319062c5.js",
+    "collection-025b7bc0.js",
+    "register-2d490bd5.js",
+    "source-form-271736d8.js",
+    "compose-6f725913.js",
+    "review-a6956235.js",
+    "chart-2ad731c5.js",
+    "full-89d1e36d.js"
+  ]
+}

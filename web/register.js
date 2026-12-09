@@ -1,4 +1,4 @@
-import { el,read,table,panel,field,input,select,button,status,rate } from './dom.js';
+import { el,read,table,panel,field,input,select,button,status,rate,figure } from './dom.js';
 
 export async function render(context) {
   const since=input('起始月份',{type:'month'});
@@ -14,7 +14,9 @@ export async function render(context) {
       const book=await read('/api/register?'+query);
       if(!context.active()||generation!==run) return;
       const rows=book.entries.map(row=>[el('a',{href:'/public/'+row.id+'/'+row.release},row.title),
-        row.period,row.release,row.scope.join('、'),row.numerator+' / '+row.denominator,rate(row.perMille),status(row.status)]);
+        row.period,row.release,row.scope.join('、'),
+        row.disclosure.exact?row.numerator+' / '+row.denominator:'区间摘要',
+        figure(row.disclosure.current),status(row.status)]);
       query.set('download','1');
       result.replaceChildren(el('p',{},book.entries.length+' 份公开声明'),
         el('a',{href:'/api/register?'+query},'下载当前清单'),table(['声明','报告月','刊发号','范围','样本','比率','状态'],rows));

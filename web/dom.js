@@ -2,6 +2,7 @@ export const labels={
   draft:'草稿',review:'待审校',approved:'待刊发',published:'已刊发',
   current:'当前公开',recheck:'材料更新 · 待复核',superseded:'已由新版替代',
   missing:'尚未提交',empty:'零样本',included:'已纳入',
+  exact:'可公开精确值',range:'区间摘要 · 精确值仅供内部核查',
 };
 export function el(tag,attrs={},...children) {
   const node=document.createElement(tag);
@@ -16,6 +17,11 @@ export function el(tag,attrs={},...children) {
   return node;
 }
 export const rate=n=>n===null?'—':(n/10).toFixed(1)+'%';
+export const rangeText=r=>r?(r.low/10).toFixed(1)+'% – '+(r.high/10).toFixed(1)+'%':'—';
+export function figure(block) {
+  if(!block) return '—';
+  return block.mode==='range'?rangeText(block.range):rate(block.perMille);
+}
 export const panel=(title,...body)=>el('section',{class:'panel'},el('h3',{},title),body);
 export const status=value=>el('span',{class:'status '+value},labels[value]??value);
 export const input=(name,attrs={})=>el('input',{'aria-label':name,...attrs});

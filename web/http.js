@@ -34,6 +34,7 @@ async function api(request,url,office,response) {
   const path=url.pathname.slice(5).split('/').map(decodeURIComponent);
   const [area,id,action]=path;
   const filter=query(url);
+  const body=request.method==='POST'?await fields(request):null;
   if(request.method==='GET') {
     if(area==='catalog'&&path.length===1) return office.catalog();
     if(area==='collection'&&path.length===1) {
@@ -74,7 +75,7 @@ async function api(request,url,office,response) {
       return result;
     }
     if(area==='verify'&&path.length===3) {
-      const result=office.verifyRelease(id,version(action));
+      const result=office.publicVerification(id,version(action));
       if(filter.download==='1') {
         send(response,200,citationTSV(result),'text/tab-separated-values; charset=utf-8',{
           'content-disposition':'attachment; filename="'+result.id+'-'+result.release+'-citations.tsv"',
@@ -86,11 +87,10 @@ async function api(request,url,office,response) {
     if(area==='compare'&&path.length===2) return office.compare(id,version(filter.prior),version(filter.next));
   }
   if(request.method==='POST') {
-    const input=await fields(request);
-    if(area==='sources'&&path.length===1) return office.record(input);
-    if(area==='work'&&path.length===1) return office.write(input);
-    if(area==='measure'&&path.length===1) return office.preview(input);
-    if(area==='work'&&path.length===3) return office.action(id,action,input);
+    if(area==='sources'&&path.length===1) return office.record(body);
+    if(area==='work'&&path.length===1) return office.write(body);
+    if(area==='measure'&&path.length===1) return office.measure(body);
+    if(area==='work'&&path.length===3) return office.action(id,action,body);
   }
   throw new FactError('path','没有该入口',404);
 }

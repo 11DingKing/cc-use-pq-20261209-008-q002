@@ -4,6 +4,10 @@ import { mkdtemp,rm,readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { start } from '../serve.js';
+import { empty } from '../edition/store.js';
+import { submitSource } from '../evidence/source.js';
+import { createStatement,propose,examine,issue } from '../edition/workflow.js';
+import { measurement } from '../evidence/measure.js';
 import { bundle } from '../pack/bundle.js';
 
 async function setup(t) {
@@ -122,4 +126,53 @@ test('构建清单中每个真实脚本、引用及服务端入口对应',async 
   assert.equal(css.status,200);
   assert.match(css.headers.get('content-type'),/text\/css/);
   assert.equal((await get('/assets/unknown.js')).status,404);
+});
+
+async function seededSetup(t) {
+  const root=await mkdtemp(join(tmpdir(),'brand-http-small-'));
+  const directory=join(root,'out');
+  const manifest=await bundle(directory);
+  const station=await start({port:0,directory,file:join(root,'db.sqlite'),
+    clock:()=>new Date('2026-12-09T08:00:00Z'),seed:()=>makeSmall()});
+  t.after(async()=>{await new Promise(done=>station.server.close(done));await rm(root,{recursive:true,force:true});});
+  const get=path=>fetch(station.origin+path);
+  return {get,manifest};
+}
+
+function makeSmall() {
+  const data=empty();
+  const at='2026-12-09T06:00:00.000Z';
+  for(const [site,numerator,denominator] of [['EAST',64,100],['WEST',5,8]]) {
+    submitSource(data,{site,metric:'reuse',period:'2026-11',numerator,denominator,revision:1,
+      document:site+'-REUSE-2026-11',summary:'合成台账'},'LIN',at);
+  }
+  const claim=createStatement(data,{id:'SMALL',metric:'reuse',period:'2026-11',
+    scope:['EAST','WEST'],title:'含小样本的综合回收',copy:'合成对照。'},'YAN',at);
+  const fingerprint=measurement(data,claim.selection).fingerprint;
+  propose(data,claim,{expected:claim.version,fingerprint,note:'送审'},'YAN',at);
+  examine(data,claim,{expected:claim.version,fingerprint,verdict:'approve',note:'核校'},'ZHOU',at);
+  issue(data,claim,{expected:claim.version,fingerprint,note:'刊发'},'LU',at);
+  return data;
+}
+
+test('HTTP 公开页、凭证下载与复核入口统一遵守小样本披露要求',async t=>{
+  const {get}=await seededSetup(t);
+  const page=await (await get('/public/SMALL/1')).text();
+  assert.match(page,/58\.0% – 67\.0%/);
+  assert.match(page,/区间摘要/);
+  assert.doesNotMatch(page,/69 \/ 108/);
+  const home=await (await get('/')).text();
+  assert.doesNotMatch(home,/64\.0%/);
+  const credential=await (await get('/api/public/SMALL/1?download=1')).json();
+  assert.equal(credential.numbers.current.mode,'range');
+  assert.equal('numerator' in credential.numbers.current,false);
+  const verification=await (await get('/api/verify/SMALL/1')).json();
+  assert.equal(verification.identical,true);
+  assert.equal(verification.disclosure.exact,false);
+  assert.equal(JSON.stringify(verification.rows).includes('"numerator":5'),false);
+  const citation=await (await get('/api/verify/SMALL/1?download=1')).text();
+  assert.match(citation,/WEST\t2026-11\tWEST-REUSE-2026-11\t1\t仅供内部核查/);
+  assert.doesNotMatch(citation,/\t5\t8\t/);
+  const register=await (await get('/api/register?download=1')).text();
+  assert.doesNotMatch(register,/\t69\t108\t/);
 });

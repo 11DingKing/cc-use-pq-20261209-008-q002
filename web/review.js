@@ -1,16 +1,38 @@
-import { el,read,panel,rate,status,pairs,table,field,text,select,feedback,commit,button } from './dom.js';
+import { el,read,panel,rate,rangeText,figure,status,pairs,table,field,text,select,feedback,commit,button } from './dom.js';
 
 function factsTable(block) {
   return table(['网点','纳入','分子','分母','来源版'],block.rows.map(row=>[
     row.title,status(row.status),row.source?.numerator??'—',row.source?.denominator??'—',row.source?.revision??'—',
   ]));
 }
-function factsPanel(facts) {
+function factsPanel(facts,disclosure) {
   return panel('当前统计证据',pairs([
-    ['指标',facts.metric.title],['报告月',facts.current.period],['当期统计',rate(facts.current.perMille)],
-    ['比较月',facts.former?.period??'—'],['上期统计',rate(facts.former?.perMille??null)],
-    ['百分点变化',facts.exactChange===null?'—':(facts.exactChange/10).toFixed(1)],
+    ['指标',facts.metric.title],['报告月',facts.current.period],['当期统计',figure(disclosure.current)],
+    ['比较月',facts.former?.period??'—'],['上期统计',figure(disclosure.former)],
+    ['百分点变化',disclosure.exact?(facts.exactChange===null?'—':(facts.exactChange/10).toFixed(1))
+      :(disclosure.changeRange?rangeText(disclosure.changeRange):'—')],
   ]),factsTable(facts.current),facts.former?factsTable(facts.former):null);
+}
+function disclosurePanel(disclosure) {
+  const hidden=disclosure.restricted;
+  return panel('公开披露核校',
+    el('p',{class:'status '+(disclosure.exact?'included':'empty')},disclosure.exact?'可公开精确值':'区间摘要 · 精确值仅供内部核查'),
+    el('p',{},disclosure.notice),
+    pairs([
+      ['公开当期',figure(disclosure.current)],['公开上期',figure(disclosure.former)],
+      ['披露结论',disclosure.exact?'精确值可公开':'只能发布区间摘要'],
+    ]),
+    hidden.length?table(['网点','月份','样本'],hidden.map(row=>[
+      row.title,row.period,row.denominator,
+    ])):null,
+    hidden.length?el('p',{class:'muted'},'以上网点明细仅供内部核查，公开页、凭证下载与复核入口均不显示精确实测值。'):null,
+    disclosure.exposures.length?table(['推算范围','涉及月份','可对照已公开刊发'],disclosure.exposures.map(row=>[
+      row.scope.join('、'),row.period,row.releases.map(item=>item.id+' · 刊发 '+item.release).join('；'),
+    ])):null,
+    disclosure.exposures.length?el('p',{class:'warning'},'已公开的重叠范围可间接还原小样本，再次刊发须先通过本次披露评估。'):null,
+    disclosure.prior.length?el('p',{class:'muted'},'同一月份、同一指标的重叠公开范围：'+
+      disclosure.prior.map(row=>row.id+' · 刊发 '+row.release).join('；')):null,
+  );
 }
 function acceptedPacket(detail) {
   if(!detail.statement.baselinePacket) return null;
@@ -24,6 +46,8 @@ function acceptedPacket(detail) {
   return panel('送审时采用的材料',pairs([
     ['送审比率',rate(packet.current.perMille)],['当前比率',rate(fresh.current.perMille)],
     ['送审样本',packet.current.denominator],['当前样本',fresh.current.denominator],
+    ['送审披露',detail.statement.review?.disclosure?.exact===false?'区间摘要':'精确值'],
+    ['当前披露',detail.disclosure.exact?'精确值':'区间摘要'],
   ]),table(['网点','月份','文件','原采用版','当前版','状态'],chosen));
 }
 
@@ -70,9 +94,10 @@ export async function render(context) {
   const chart=el('div',{});
   const show=button('展开网点比较图',async()=>{
     const {renderChart}=await import('./chart.js');
-    if(context.active()) renderChart(facts,chart);
+    if(context.active()) renderChart(facts,detail.disclosure,chart);
   });
   context.root.replaceChildren(panel(statement.title,status(statement.state),el('p',{},statement.copy),
       el('p',{},'声明 '+statement.id+' · 办理版 '+statement.version),statement.state==='draft'?editButton:null,edit),
-    factsPanel(facts),acceptedPacket(detail),panel('网点比较',show,chart),actions(context,detail),history(statement));
+    factsPanel(facts,detail.disclosure),disclosurePanel(detail.disclosure),
+    acceptedPacket(detail),panel('网点比较',show,chart),actions(context,detail),history(statement));
 }

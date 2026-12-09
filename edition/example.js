@@ -21,7 +21,8 @@ export function makeExample() {
     id:'RECYCLE',metric:'reuse',period:'2026-11',baseline:'2026-10',scope:['EAST','NORTH'],
     title:'两处网点的包装回收表现',copy:'东岸和北区参与本次合成样本汇总，其他站点不在本次声明范围。',
   },'YAN',at);
-  const fingerprint=measurement(state,claim.selection).fingerprint;
+  const facts=measurement(state,claim.selection);
+  const fingerprint=facts.fingerprint;
   propose(state,claim,{expected:claim.version,fingerprint,note:'核对两期同范围'},'YAN',at);
   examine(state,claim,{expected:claim.version,fingerprint,verdict:'approve',note:'复核样本范围'},'ZHOU',at);
   issue(state,claim,{expected:claim.version,fingerprint,note:'示例首版'},'LU',at);
